@@ -1,4 +1,4 @@
-// 브롤 픽 연구소 - 경쟁전 통계 수집기
+// BANPIK 밴픽 - 경쟁전 통계 수집기
 // Node 20 이상, 외부 패키지 없음.
 //   node collector/collect.mjs collect   상위 랭커 경쟁전 전투를 모아 store/에 하루 단위로 누적
 //   node collector/collect.mjs build     store/의 최근 14일을 합쳐 docs/meta.json 생성

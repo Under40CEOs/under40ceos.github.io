@@ -1,4 +1,4 @@
-// 브롤 픽 연구소 - 태그 조회 서버 (Cloudflare Workers)
+// BANPIK 밴픽 - 태그 조회 서버 (Cloudflare Workers)
 // 사이트가 /player/태그 로 물어보면, 숨겨둔 API 키로 공식 API를 불러서
 // 이름·트로피·브롤러별 파워만 골라서 돌려줘. API 키는 절대 사이트에 노출되지 않아.
 //

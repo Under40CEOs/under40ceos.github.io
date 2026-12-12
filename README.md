@@ -1,4 +1,7 @@
-# 브롤 픽 연구소 설치 안내
+# BANPIK 밴픽 설치 안내
+
+사이트 주소: https://banpik.github.io/
+
 
 브롤스타즈 경쟁전 밴픽 도우미 사이트야. 한 번 설정해 두면 이렇게 돌아가.
 
@@ -13,7 +16,7 @@
 ## 1. GitHub에 올리기
 
 1. github.com에 로그인하고 오른쪽 위 **+ > New repository**를 눌러.
-2. 이름은 `brawl-pick-lab`처럼 정하고 **Public**을 고른 다음 **Create repository**를 눌러.
+2. 이름은 `조직이름.github.io`처럼 정하고 **Public**을 고른 다음 **Create repository**를 눌러.
 3. 새 저장소 화면에서 **uploading an existing file**을 누르고, 압축을 푼 폴더 안의 파일과 폴더를 전부 끌어다 놓은 뒤 **Commit changes**를 눌러.
 4. 올라간 목록에 `.github` 폴더가 있는지 꼭 확인해. 점(.)으로 시작하는 폴더는 컴퓨터에 따라 숨겨져서 빠질 때가 있어. 없으면 **Add file > Create new file**을 누르고, 파일 이름 칸에 `.github/workflows/update.yml`을 그대로 쓴 다음, 압축 파일 속 같은 파일 내용을 복사해서 붙여넣고 저장해.
 
@@ -42,7 +45,7 @@
 
 1. 저장소의 **Actions** 탭으로 가. 워크플로를 켜라는 버튼이 보이면 눌러.
 2. 왼쪽에서 **통계 수집 및 배포**를 고르고 **Run workflow**를 눌러.
-3. 10~20분 뒤에 초록색 체크가 뜨면 끝이야. 사이트 주소는 `https://내아이디.github.io/brawl-pick-lab/`이야.
+3. 10~20분 뒤에 초록색 체크가 뜨면 끝이야. 저장소 이름이 `이름.github.io`면 사이트 주소는 `https://이름.github.io/`이야.
 4. 그다음부터는 6시간마다 알아서 돌아. 통계가 1,500판 넘게 모이면 사이트가 정리된 기본 데이터 대신 실시간 통계로 바뀌고, 위쪽에 "실시간 통계 … 갱신"이라고 떠.
 
 ## 6. 태그 조회 서버 만들기 (Cloudflare Workers)
