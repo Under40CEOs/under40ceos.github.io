@@ -457,7 +457,7 @@ function sync(a,b){return SYNC[[a.c,b.c].sort().join('|')]||0}
 function syn(a,b){if(!LIVE)return sync(a,b);const k=[UP(a.en),UP(b.en)].sort().join('|'),v=WT[k];if(!v||v[0]<40)return sync(a,b);return clip(((v[1]+10)/(v[0]+20)*100-((a.lwr||50)+(b.lwr||50))/2)/4,1.5)}
 const AFF={ko:{M:1.2,C:.6,A:.4,T:-.6},bb:{T:1,A:.6,C:.4,M:-.6},bo:{M:1,C:.6,R:.2,T:-.6},he:{D:1,T:.4,A:.4,S:-.4},hz:{C:1,T:.6,D:.4,M:-.4},gg:{C:.8,T:.4,D:.4,S:.2}};
 const TR={open:{M:1.5,R:-1,A:-.8,T:-.5},walls:{R:1.5,T:.8,A:.4,M:-.8},bush:{A:1,T:.6,C:.4},water:{M:.6,R:.6,T:-.3},lanes:{C:.5,M:.4,D:.3}};
-const SAFE={A:1,T:.7,R:.6};
+const SAFE={A:1.6,T:.8,R:.6};
 const W={low:{o:.5,m:.6,c:.7,e:1.2},mid:{o:.6,m:.9,c:1,e:.4},myth:{o:.6,m:1.05,c:1.15,e:.2},high:{o:.6,m:1.2,c:1.25,e:0}};
 
 const $=s=>document.querySelector(s);
@@ -491,15 +491,16 @@ mapSel.innerHTML=Object.keys(MODE).map(m=>`<optgroup label="${MODE[m]}">`+MAPS.m
 
 function shrink(b){return(b.wr-50)*b.u/(b.u+1.5)}
 function metaV(b){return S.rank==='low'?(b.m*.6+clip((b.wr-50)/2.5,3)*.4):S.rank==='high'?(b.m*.6+clip((b.hw-50)/2.5,3)*.4):b.m}
+function remAfter(side){const me=side==='u'?'up':'ep',op=side==='u'?'ep':'up',o=order();const k=o.findIndex(([kk,ii])=>kk===me&&!S[kk][ii]);if(k<0)return 0;return o.slice(k+1).filter(([kk,ii])=>kk===op&&!S[kk][ii]).length}
 function score(b,side,isMe){
  const M=MAPS[S.map],w=W[S.rank],R=[];
  const mine=(side==='u'?S.up:S.ep).filter(Boolean).map(n=>BY[n]);
  const opp=(side==='u'?S.ep:S.up).filter(Boolean).map(n=>BY[n]);
  let s=metaV(b)*w.o*2.4;
- if(b.trap)R.push(['고랭크에선 약함','r']);
+ if(b.trap){if(S.rank!=='low')s-=S.rank==='mid'?.5:1;R.push(['고랭크에선 약함','r'])}
  const ti=M.top.findIndex(x=>x[0]===b.en);
  const mb=M.bw&&M.bw[b.en];
- if(mb&&mb[0]>=25){const mw=(mb[1]+10)/(mb[0]+20)*100;s+=(mw-50)*w.m*.9+(ti>=0?.6:0);if(mw>=52.5)R.unshift([`이 맵 실전 승률 ${mw.toFixed(1)}% (${mb[0]}판)`,'g']);else if(mw<=47)R.push([`이 맵 실전 승률 ${mw.toFixed(1)}%로 약함`,'r'])}
+ if(mb&&mb[0]>=25){const ov=b.lwr||50,mw=(mb[1]+60*ov/100)/(mb[0]+60)*100;s+=(mw-ov)*w.m*1.1+(ti>=0?.4:0);if(mw>=52.5)R.unshift([`이 맵 실전 승률 ${mw.toFixed(1)}% (${mb[0]}판)`,'g']);else if(mw<=47)R.push([`이 맵 실전 승률 ${mw.toFixed(1)}%로 약함`,'r'])}
  else if(ti>=0){const d=M.top[ti][1]-50;s+=d*w.m+1.2;R.unshift([`이 맵 승률 ${M.top[ti][1]}%`,'g'])}
  if(M.g.picks.includes(b.en)){s+=.9;R.splice(ti>=0?1:0,0,[ti>=0?'공략·통계 모두 추천':'맵 공략 추천','g'])}
  if(M.g.avoid.some(a=>AV[a]===b.c)){s-=.8;R.push(['이 맵 공략상 비추','r'])}
@@ -512,9 +513,18 @@ function score(b,side,isMe){
  for(const m of mine){const v=syn(b,m);s+=v;if(v>.4)R.push([m.ko+'와 시너지 좋음','g'])}
  if(good.length)R.push([good.join('·')+' 상대로 유리','g']);
  if(bad.length)R.push([bad.join('·')+'에게 불리','r']);
- if(!nmy&&!mine.length){
-  if(LIVE&&b.lg){const Uu=used();const cn=B.filter(o=>!Uu.has(o.en)&&o!==b&&(()=>{const v=VS[UP(o.en)+'|'+UP(b.en)];return v&&v[0]>=40&&((v[1]+10)/(v[0]+20)*100-(o.lwr||50))>3})()).length;s-=Math.min(cn,8)*.22;R.push(cn<=2?['실전 카운터가 거의 없어 선픽 안전','g']:[`실전 카운터 ${cn}명, 선픽은 위험`,'r'])}
-  else{const p=SAFE[b.c]||0;s-=p*.8;if(!p)R.push(['선픽해도 안전','g']);else R.push(['선픽이면 카운터 위험','r'])}
+ // 카운터 노출: 내 픽 뒤에 상대가 고를 픽이 몇 개 남았는지에 비례해서, 상대가 실제로 꺼낼 만한 카운터를 계산
+ const rem=remAfter(side);
+ if(rem>0){
+  const Uu=used(),pool=B.filter(o=>o!==b&&!Uu.has(o.en)).sort((x,y)=>metaV(y)-metaV(x)).slice(0,30);
+  const ws=pool.map(o=>{const c=MX[b.c][o.c],l=mx(b,o);return[o,LIVE?l*.6+c*.4:c]}).sort((x,y)=>x[1]-y[1]).slice(0,3);
+  const hard=ws.filter(x=>x[1]<-.3);
+  const pen=(-ws.reduce((a,x)=>a+Math.min(0,x[1]),0)*.8+(SAFE[b.c]||0))*(rem/3)*(rem===3?1.3:1)*(S.rank==='low'?.6:1);const pr=pen/(rem/3)/(rem===3?1.3:1);
+  s-=pen;
+  if(b.c==='A'&&rem>=2){s-=1.6*(rem/3);R.push(['어쌔신은 상대 픽을 보고 꺼내는 후픽용','r'])}
+  const lbl=nmy+mine.length===0?'선픽':'먼저 고르는 픽';
+  if(pr>=3)R.push([`${lbl}이면 위험: ${hard.slice(0,2).map(x=>x[0].ko).join('·')||'카운터 많음'}에게 카운터 당함`,'r']);
+  else if(pr<=1.7)R.push([`${lbl}해도 카운터 걱정 적음`,'g']);
  }
  const cs=mine.map(x=>x.c);
  const front=cs.some(c=>c==='T'||c==='A'),ranged=cs.some(c=>'MCD'.includes(c));
