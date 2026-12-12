@@ -142,6 +142,18 @@ async function build() {
     }
     for (const k of ['all', 'vs', 'wt']) for (const [n, [g, w]] of Object.entries(d[k])) { const v = agg[k][n] || (agg[k][n] = [0, 0]); v[0] += g; v[1] += w; }
   }
+  // 실제 맵 이미지: Brawlify가 공개한 맵 데이터(키 필요 없음)에서 이름으로 찾아 붙임
+  const img = {};
+  try {
+    const r = await fetch('https://api.brawlapi.com/v1/maps');
+    const MN = { gg: 'gem grab', bb: 'brawl ball', ko: 'knockout', hz: 'hot zone', he: 'heist', bo: 'bounty' };
+    if (r.ok) for (const m of (await r.json()).list || []) {
+      if (!m.imageUrl) continue;
+      const gm = String(m.gameMode?.name || '').toLowerCase();
+      for (const code in MN) if (gm === MN[code]) img[code + '|' + m.name] = m.imageUrl; // 모드까지 맞는 것 우선
+      if (!img[m.name] || !m.disabled) img[m.name] = img[m.name] && m.disabled ? img[m.name] : m.imageUrl;
+    }
+  } catch (e) { console.log('맵 이미지 목록을 못 받았어:', e.message); }
   const runs = await readJSON(path.join(STORE, 'runs.json'), []);
   const meta = {
     generated: new Date().toISOString(),
@@ -149,7 +161,7 @@ async function build() {
     from: use[0]?.slice(0, 10) || null, to: use.at(-1)?.slice(0, 10) || null,
     battles: agg.battles,
     playersLastRun: runs.at(-1)?.players || 0,
-    maps: Object.entries(agg.maps).map(([mk, m]) => { const [mode, map] = mk.split('|'); return { map, mode, battles: m.n, recent: recent[mk] || 0, b: Object.entries(m.b).map(([n, [g, w]]) => [n, g, w]) }; }),
+    maps: Object.entries(agg.maps).map(([mk, m]) => { const [mode, map] = mk.split('|'); return { map, mode, img: img[mode + '|' + map] || img[map] || null, battles: m.n, recent: recent[mk] || 0, b: Object.entries(m.b).map(([n, [g, w]]) => [n, g, w]) }; }),
     all: Object.entries(agg.all).map(([n, [g, w]]) => [n, g, w]),
     // 표본이 너무 적은 상성·시너지는 버려서 파일 크기와 노이즈를 줄임
     vs: Object.entries(agg.vs).filter(([, [g]]) => g >= 15).map(([k, [g, w]]) => [...k.split('|'), g, w]),

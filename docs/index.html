@@ -90,11 +90,26 @@ nav a[aria-current=page]{background:var(--yel);color:#111;border-color:#0b1a4a;b
 .tok{width:34px;height:34px;flex:none;border-radius:50%;border:3px solid var(--edge);display:grid;place-items:center;color:#fff;font:900 15px "Noto Sans KR";text-shadow:0 1px 0 rgba(0,0,0,.4)}
 .slot.ban .tok{width:24px;height:24px;font-size:11px;border-width:2px}
 </style>
+<div id="pk" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="pkt">
+ <div class="mbox">
+  <div class="mhd"><h2 id="pkt">브롤러 고르기</h2><button class="btn" id="pkx" aria-label="닫기">닫기</button></div>
+  <input id="pkq" class="inp" placeholder="이름 또는 초성 (예: ㅁㅅㅌ, 행크, bolt)" autocomplete="off">
+  <div id="pkrec" class="pkrec"></div>
+  <div id="pkg" class="grid" style="max-height:none"></div>
+ </div>
+</div>
+<div id="mp" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mpt">
+ <div class="mbox">
+  <div class="mhd"><h2 id="mpt">맵 고르기</h2><button class="btn" id="mpx" aria-label="닫기">닫기</button></div>
+  <div id="mpg"></div>
+ </div>
+</div>
+<div id="sbar" class="sbar" hidden></div>
 <main class="wrap">
 <section id="v-draft" class="view" style="padding-bottom:0">
  <div class="card">
   <div class="ctl">
-   <label class="sel wide">경쟁전 맵<select id="map" class="inp"></select></label>
+   <div class="sel wide">경쟁전 맵<button class="mapbtn" id="mapbtn" type="button"><span id="mapthumb"></span><span id="mapname"></span><b>바꾸기</b></button><select id="map" class="inp" hidden></select></div>
    <label class="sel wide">내 랭크 구간<select id="rank" class="inp">
     <option value="low">브론즈~골드 (밴 없음)</option><option value="mid" selected>다이아몬드 (각자 1밴)</option><option value="myth">신화~전설 (순서 밴픽)</option><option value="high">마스터 이상</option></select></label>
    <div class="sel">우리 팀 순서<span class="seg" id="order"><button data-v="1">선픽</button><button data-v="0">후픽</button></span></div>
@@ -115,6 +130,31 @@ nav a[aria-current=page]{background:var(--yel);color:#111;border-color:#0b1a4a;b
 </main>
 
 <style>
+.modal{position:fixed;inset:0;z-index:50;background:rgba(5,10,30,.6);display:flex;align-items:flex-end;justify-content:center;padding:0}
+.modal[hidden]{display:none}
+.mbox{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow:auto;border:3px solid var(--edge);border-radius:20px 20px 0 0;padding:16px;box-shadow:0 -6px 0 var(--edge)}
+@media(min-width:800px){.modal{align-items:center}.mbox{border-radius:20px;max-height:86vh}}
+.mhd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.mhd h2{font-size:24px}
+.pkrec{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.pkrec button{min-height:44px;border:3px solid var(--edge);border-radius:12px;background:var(--yel);color:#111;font-weight:900;padding:0 12px 0 4px;display:flex;align-items:center;gap:6px}
+.mapbtn{min-height:56px;width:100%;display:flex;align-items:center;gap:10px;border:3px solid var(--edge);border-radius:12px;background:var(--card);padding:4px 12px 4px 4px;box-shadow:0 3px 0 var(--edge);color:var(--ink);font-weight:900;font-size:16px;text-align:left}
+.mapbtn b{white-space:nowrap;margin-left:auto;font-size:13px;color:var(--blue)}
+.mapbtn img,.mapbtn .ph{width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--sunk);flex:none}
+.mpm{font-family:"Black Han Sans";font-size:20px;margin:14px 0 6px}
+.mpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.mpc{border:3px solid var(--edge);border-radius:14px;background:var(--card);padding:6px;text-align:left;color:var(--ink);font-weight:900;font-size:14px}
+.mpc[aria-pressed=true]{background:var(--yel);color:#111}
+.mpc img,.mpc .ph{width:100%;aspect-ratio:3/4;object-fit:contain;border-radius:8px;background:var(--sunk);display:block;margin-bottom:4px}
+.sbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--blue);border-top:3px solid var(--edge);padding:8px 12px calc(8px + env(safe-area-inset-bottom));color:#fff}
+.sbar .in{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:8px;overflow-x:auto}
+.sbar small{color:#fff;font-weight:900;flex:none;opacity:.95}
+.sbar button{flex:none;min-height:44px;border:2px solid var(--edge);border-radius:12px;background:var(--yel);color:#111;font-weight:900;padding:0 12px 0 4px;display:flex;align-items:center;gap:6px}
+.sbar .more{background:#fff}
+body.hasbar{padding-bottom:76px}
+.mine{border:3px dashed var(--good);border-radius:14px;padding:10px 12px;margin-top:12px}
+.mine .row2{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.mapimg{width:100%;max-width:320px;display:block;margin:0 auto;border:3px solid var(--edge);border-radius:14px;background:var(--sunk)}
 .two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;margin-top:16px}
 @media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
 .ch{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -163,6 +203,7 @@ nav a[aria-current=page]{background:var(--yel);color:#111;border-color:#0b1a4a;b
   <div class="card">
    <div class="ch"><h2 id="rtitle">추천 픽</h2></div>
    <p id="rsub" class="mute" style="margin:6px 0 0;font-size:14px"></p>
+   <div id="mine"></div>
    <div class="rec" id="rec"></div>
    <details style="margin-top:12px;font-size:13px"><summary class="mute" style="cursor:pointer;font-weight:700">점수는 어떻게 계산해?</summary><p class="mute" style="margin:6px 0 0">이 맵 승률 + 종합 메타 점수(고랭크 승률·고수 픽률·상위 200명·전문가 티어표 혼합, 랭크 구간에 따라 비중 조절) + 모드·맵 특성 적합도 + 상대 조합 상성 + 우리 팀 역할 균형 + 랭크 구간별 난이도 + 내 주력 가산점. 상성은 클래스 단위 추정이야.</p></details>
   </div>
@@ -398,7 +439,8 @@ if(LIVE){
  if(cur.length>=12)MAPS=cur.sort((a,b)=>ord.indexOf(a.mode)-ord.indexOf(b.mode)||b.battles-a.battles).map(m=>{
   const top=m.b.filter(x=>x[1]>=25).map(([n,g,w])=>[BYU[n]?BYU[n].en:tcase(n),+((w+10)/(g+20)*100).toFixed(1),g]).sort((a,b)=>b[1]-a[1]).slice(0,5);
   const base=byN[m.map];
-  return base?{...base,top,live:m.battles}:{n:m.map,ko:'',m:m.mode,tr:[],top,live:m.battles,g:{conf:'낮음',sum:'새로 경쟁전에 들어온 맵이라 지형 공략은 아직 정리하지 못했어. 실측 승률을 위주로 봐. '+GEN[m.mode],plan:[['왼쪽','라인 견제','자기 라인을 지키면서 상대 위치를 확인해.'],['가운데','앵커','가장 안 죽는 브롤러가 가운데에서 양쪽을 지원해.'],['오른쪽','라인 견제','왼쪽과 같이 라인을 지켜.']],keys:['공략 데이터가 쌓이면 업데이트돼.'],picks:top.slice(0,3).map(x=>x[0]),avoid:[],feats:[],obj:[],marks:[],routes:[[1,[[22,125],[22,90]]],[2,[[50,125],[50,90]]],[3,[[78,125],[78,90]]]]}};
+  const bw=Object.fromEntries(m.b.map(([n,g,w])=>[BYU[n]?BYU[n].en:tcase(n),[g,w]]));
+  return base?{...base,top,bw,img:m.img,live:m.battles}:{n:m.map,ko:'',m:m.mode,tr:[],top,bw,img:m.img,live:m.battles,g:{conf:'낮음',sum:'새로 경쟁전에 들어온 맵이라 지형 공략은 아직 정리하지 못했어. 실측 승률을 위주로 봐. '+GEN[m.mode],plan:[['왼쪽','라인 견제','자기 라인을 지키면서 상대 위치를 확인해.'],['가운데','앵커','가장 안 죽는 브롤러가 가운데에서 양쪽을 지원해.'],['오른쪽','라인 견제','왼쪽과 같이 라인을 지켜.']],keys:['공략 데이터가 쌓이면 업데이트돼.'],picks:top.slice(0,3).map(x=>x[0]),avoid:[],feats:[],obj:[],marks:[],routes:[[1,[[22,125],[22,90]]],[2,[[50,125],[50,90]]],[3,[[78,125],[78,90]]]]}};
  });
 }
 // 모드 전용 판정: 맵 상위권이 1~2개 모드에만 몰려 있고 고수 픽률이 낮으면 종합 점수를 깎음
@@ -456,7 +498,9 @@ function score(b,side,isMe){
  let s=metaV(b)*w.o*2.4;
  if(b.trap)R.push(['고랭크에선 약함','r']);
  const ti=M.top.findIndex(x=>x[0]===b.en);
- if(ti>=0){const d=M.top[ti][1]-50;s+=d*w.m+1.2;R.unshift([`이 맵 승률 ${M.top[ti][1]}%`,'g'])}
+ const mb=M.bw&&M.bw[b.en];
+ if(mb&&mb[0]>=25){const mw=(mb[1]+10)/(mb[0]+20)*100;s+=(mw-50)*w.m*.9+(ti>=0?.6:0);if(mw>=52.5)R.unshift([`이 맵 실전 승률 ${mw.toFixed(1)}% (${mb[0]}판)`,'g']);else if(mw<=47)R.push([`이 맵 실전 승률 ${mw.toFixed(1)}%로 약함`,'r'])}
+ else if(ti>=0){const d=M.top[ti][1]-50;s+=d*w.m+1.2;R.unshift([`이 맵 승률 ${M.top[ti][1]}%`,'g'])}
  if(M.g.picks.includes(b.en)){s+=.9;R.splice(ti>=0?1:0,0,[ti>=0?'공략·통계 모두 추천':'맵 공략 추천','g'])}
  if(M.g.avoid.some(a=>AV[a]===b.c)){s-=.8;R.push(['이 맵 공략상 비추','r'])}
  const af=(AFF[M.m][b.c]||0);s+=af*.8;if(af>=.8)R.push([MODE[M.m]+' 적합','g']);
@@ -468,7 +512,10 @@ function score(b,side,isMe){
  for(const m of mine){const v=syn(b,m);s+=v;if(v>.4)R.push([m.ko+'와 시너지 좋음','g'])}
  if(good.length)R.push([good.join('·')+' 상대로 유리','g']);
  if(bad.length)R.push([bad.join('·')+'에게 불리','r']);
- if(!nmy&&!mine.length){const p=SAFE[b.c]||0;s-=p*.8;if(!p)R.push(['선픽해도 안전','g']);else R.push(['선픽이면 카운터 위험','r'])}
+ if(!nmy&&!mine.length){
+  if(LIVE&&b.lg){const Uu=used();const cn=B.filter(o=>!Uu.has(o.en)&&o!==b&&(()=>{const v=VS[UP(o.en)+'|'+UP(b.en)];return v&&v[0]>=40&&((v[1]+10)/(v[0]+20)*100-(o.lwr||50))>3})()).length;s-=Math.min(cn,8)*.22;R.push(cn<=2?['실전 카운터가 거의 없어 선픽 안전','g']:[`실전 카운터 ${cn}명, 선픽은 위험`,'r'])}
+  else{const p=SAFE[b.c]||0;s-=p*.8;if(!p)R.push(['선픽해도 안전','g']);else R.push(['선픽이면 카운터 위험','r'])}
+ }
  const cs=mine.map(x=>x.c);
  const front=cs.some(c=>c==='T'||c==='A'),ranged=cs.some(c=>'MCD'.includes(c));
  if(mine.length&&!front&&['bb','hz','gg','he'].includes(M.m)&&(b.c==='T'||b.c==='A')){s+=1.2;R.push(['팀에 앞라인이 없음','g'])}
@@ -480,6 +527,7 @@ function score(b,side,isMe){
  if(oc.includes('A')&&'CT'.includes(b.c)&&cs.some(c=>c==='M'||c==='R')){s+=.5;R.push(['우리 원거리를 어쌔신에게서 지킴','g'])}
  s-=(b.e-1)*w.e;
  if(isMe&&fav(b.en)){s+=1.3;R.unshift(['★ 내 주력','g'])}
+ if(isMe){const tr=(ACC.b[b.en]||{}).tr||0;if(tr>=700){s+=tr>=1000?.9:.6;R.unshift([`손에 익음 (트로피 ${tr})`,'g'])}else if(hasAcc()&&tr>0&&tr<250){s-=.3;R.push([`거의 안 써봄 (트로피 ${tr})`,'r'])}}
  if(S.rank==='low'&&b.e===1)R.push(['다루기 쉬움','g']);
  if(S.rank==='low'&&b.e===3)R.push(['손이 많이 감','r']);
  return{s,R};
@@ -529,7 +577,7 @@ function mapSVG(M){const g=M.g,col={bush:'#3fa34d',wall:'#6f7485',water:'#3a8ef0
 function mguide(){const M=MAPS[S.map],g=M.g,cc={'높음':'var(--good)','보통':'var(--yel)','낮음':'var(--red)'};
  $('#mg').innerHTML=`<div class="ch"><h2>${esc(mname(M))} 운영법</h2><span class="conf" style="background:${cc[g.conf]};color:#111">공략 자료 ${g.conf}</span></div>
  <p style="margin:8px 0 0">${esc(g.sum)}</p>
- <div class="mgw"><div>${mapSVG(M)}<p class="mute" style="font-size:12px;margin:6px 0 0;text-align:center">실제 지형을 그대로 그린 게 아니라 위치 관계만 나타낸 개략도야. 번호는 아래 라인 역할, 흰 느낌표는 버틸 곳, 빨간 X는 가면 안 되는 곳.</p></div>
+ <div class="mgw"><div>${M.img?`<img class="mapimg" src="${esc(M.img)}" alt="${esc(mname(M))} 실제 맵" loading="lazy"><p class="mute" style="font-size:12px;margin:6px 0 0;text-align:center">실제 맵 이미지 (Brawlify 제공). 아래쪽이 블루팀 시작 위치야. 라인 번호는 오른쪽 설명 순서와 같아.</p>`:`${mapSVG(M)}<p class="mute" style="font-size:12px;margin:6px 0 0;text-align:center">실제 맵 이미지를 불러오지 못해서 위치 관계만 나타낸 개략도를 보여줘.</p>`}</div>
  <div><div class="lanes">${g.plan.map((p,i)=>`<div class="ln"><span class="lnn" style="background:${LC[i]};color:${i===1?'#111':'#fff'}">${i+1}</span><span><b>${esc(p[0])} · ${esc(p[1])}</b>${esc(p[2])}</span></div>`).join('')}</div>
  <ul class="keys">${g.keys.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>
  <div class="chips"><span class="chip g">공략·통계가 함께 추천: ${g.picks.map(n=>esc(BY[n]?BY[n].ko:n)).join(', ')}</span>${g.avoid.length?`<span class="chip r">비추: ${g.avoid.map(esc).join(', ')}</span>`:''}</div>
@@ -540,6 +588,7 @@ function slotHTML(k,i){
  const ord=ban?'':(order().findIndex(x=>x[0]===k&&x[1]===i)+1)+'번째 픽'+(k==='up'&&i===S.me?' · 나':'');
  return `<button class="slot ${ban?'ban':''} ${n?'f':''} ${a?'act':''}" data-k="${k}" data-i="${i}">${n?tok(BY[n])+'<span>'+esc(BY[n].ko)+'</span>':(ban?'밴':'')}<i>${n?'눌러서 빼기':ord}</i></button>`;
 }
+let REC=[];
 function render(){
  mapSel.value=S.map;$('#rank').value=S.rank;
  document.querySelectorAll('#order button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v==='1')===S.first)));
@@ -556,6 +605,7 @@ function render(){
  if(S.rank==='mid')$('#eb').innerHTML='<div class="slot ban" style="grid-column:1/-1">다이아몬드에선 상대 밴이 안 보여</div>';
  $('#rulenote').textContent={low:'브론즈~골드: 밴 없이 각자 픽해.',mid:'다이아몬드: 각자 1명씩 밴하고 상대 밴은 안 보여. 내 추천에 "상대가 밴할 수도 있음"이 붙은 브롤러는 예비 픽도 생각해 둬.',myth:'신화~전설: 동전 던지기로 선픽 팀을 정하고 순서대로 밴픽해. 3판 2선승이야.',high:'마스터 이상: 순서 밴픽 3판 2선승이고, 마스터 I부터는 솔로 큐만 돼.'}[S.rank];
  mguide();
+ mapBtn();
  const U=used();
  // recommendations
  const a=S.act;let list,title,sub,weak=[];
@@ -581,7 +631,7 @@ function render(){
   if(isMe&&accOn){p=pool.filter(b=>usable(b.en));weak=pool.filter(b=>!usable(b.en)).map(b=>({b,...score(b,side,true)})).sort((x,y)=>y.s-x.s)}
   list=p.map(b=>({b,...score(b,side,isMe)}));
  }
- list.sort((x,y)=>y.s-x.s);list=list.slice(0,8);
+ list.sort((x,y)=>y.s-x.s);list=list.slice(0,8);REC=list;
  const mx=list.length?Math.max(...list.map(x=>x.s)):1,mn=list.length?Math.min(...list.map(x=>x.s)):0;
  $('#rtitle').textContent=title;
  $('#rsub').textContent=sub;
@@ -594,8 +644,9 @@ function render(){
   +(wk.length?`<div class="weak"><b>파워가 부족해서 뺀 브롤러</b><div class="chips">${wk.map(x=>chip(`${x.b.ko} (${pwTxt(x.b.en)})`,'r')).join('')}</div><small>이 맵에서는 위 추천보다 점수가 높아. 파워 11까지 키우면 다음부터 쓸 수 있어.</small></div>`:'');
  // grid
  const q=$('#q').value.trim().toLowerCase();
- $('#grid').innerHTML=B.filter(b=>!q||b.ko.includes(q)||b.en.toLowerCase().includes(q)).map(b=>`<button class="bb" data-n="${esc(b.en)}" ${U.has(b.en)?'disabled':''}>${tok(b)}<span style="flex:1">${esc(b.ko)}</span>${badge(b.en)}</button>`).join('');
+ $('#grid').innerHTML=B.filter(b=>matchB(b,q)).map(b=>`<button class="bb" data-n="${esc(b.en)}" ${U.has(b.en)?'disabled':''}>${tok(b)}<span style="flex:1">${esc(b.ko)}</span>${badge(b.en)}</button>`).join('');
  analyze();save();
+ sbar();mineCard();
 }
 function teamVal(side){
  const M=MAPS[S.map];const me=(side==='u'?S.up:S.ep).filter(Boolean).map(n=>BY[n]);const op=(side==='u'?S.ep:S.up).filter(Boolean).map(n=>BY[n]);
@@ -613,6 +664,10 @@ function analyze(){
  <div><b>상대 팀</b><div class="chips">${role(e.me)}${miss(e.me)}</div></div>
  <small>맵 승률·시즌 승률·클래스 상성으로 계산한 참고용 추정치야. 실제 승률 예측이 아니야.</small>`;
 }
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const cho=s=>[...s].map(c=>{const k=c.charCodeAt(0)-44032;return k>=0&&k<11172?CHO[Math.floor(k/588)]:c}).join('');
+const isCho=q=>/^[ㄱ-ㅎ\s]+$/.test(q);
+function matchB(b,q){if(!q)return true;q=q.toLowerCase().replace(/\s/g,'');const ko=b.ko.replace(/\s/g,'');return ko.includes(q)||b.en.toLowerCase().replace(/\s/g,'').includes(q)||(isCho(q)&&cho(ko).includes(q))}
 function place(n){
  if(!S.act||used().has(n))return;const[k,i]=S.act;S[k][i]=n;
  if(k.endsWith('b')){const nb=[['ub',0],['eb',0],['ub',1],['eb',1],['ub',2],['eb',2]].filter(([kk])=>kk==='ub'||ebOn()).find(([kk,ii])=>!S[kk][ii]);S.act=nb||nextAct()}else S.act=nextAct();
@@ -620,7 +675,10 @@ function place(n){
 }
 document.addEventListener('click',ev=>{
  const sl=ev.target.closest('.slot');
- if(sl){const k=sl.dataset.k,i=+sl.dataset.i;if(S[k][i]){S[k][i]=null}S.act=[k,i];render();return}
+ if(sl){const k=sl.dataset.k,i=+sl.dataset.i;if(!k)return;if(S[k][i]){S[k][i]=null;S.act=[k,i];render();return}S.act=[k,i];render();openPick();return}
+ const sb=ev.target.closest('#sbar [data-n],#pkrec [data-n],#pkg .bb,#mine [data-n]');if(sb){if(sb.closest('#mine')&&!S.up[S.me])S.act=['up',S.me];place(sb.dataset.n);closePick();return}
+ if(ev.target.closest('#sbar .more')){openPick();return}
+ const mc=ev.target.closest('#mpg [data-m]');if(mc){S.map=+mc.dataset.m;$('#mp').hidden=true;render();return}
  const r=ev.target.closest('#rec .ri,#grid .bb');if(r){place(r.dataset.n);return}
 });
 mapSel.onchange=()=>{S.map=+mapSel.value;render()};
@@ -630,6 +688,24 @@ $('#own').onclick=()=>{S.own=!S.own;render()};
 document.querySelectorAll('#mepick button').forEach(b=>b.onclick=()=>{S.me=+b.dataset.v;render()});
 $('#reset').onclick=()=>{const m=S.map,r=S.rank,f=S.first,o=S.own,me=S.me;S=def();Object.assign(S,{map:m,rank:r,first:f,own:o,me});S.act=nextAct();render()};
 $('#q').oninput=render;
+function actLabel(){const a=S.act;if(!a)return'드래프트 완료';const side=a[0][0]==='u'?'우리':'상대';if(a[0].endsWith('b'))return`${side} 밴`;const n=order().findIndex(x=>x[0]===a[0]&&x[1]===a[1])+1;return`${side} ${n}번째 픽${a[0]==='up'&&a[1]===S.me?' (나)':''}`}
+function pkGrid(){const q=$('#pkq').value.trim(),U=used();$('#pkg').innerHTML=B.filter(b=>matchB(b,q)).map(b=>`<button class="bb" data-n="${esc(b.en)}" ${U.has(b.en)?'disabled':''}>${tok(b)}<span style="flex:1">${esc(b.ko)}</span></button>`).join('')||'<p class="mute">찾는 브롤러가 없어.</p>'}
+function openPick(){if(!S.act)return;$('#pkt').textContent=actLabel()+' 고르기';$('#pkrec').innerHTML=(REC.length?'<small class="mute" style="width:100%;font-weight:900">추천</small>':'')+REC.slice(0,6).map(x=>`<button data-n="${esc(x.b.en)}">${tok(x.b)}${esc(x.b.ko)}</button>`).join('');$('#pkq').value='';pkGrid();$('#pk').hidden=false;document.body.style.overflow='hidden';setTimeout(()=>{try{$('#pkq').focus()}catch(e){}},50)}
+function closePick(){$('#pk').hidden=true;document.body.style.overflow=''}
+$('#pkq').oninput=pkGrid;$('#pkx').onclick=closePick;$('#pk').onclick=e=>{if(e.target.id==='pk')closePick()};
+$('#pkq').onkeydown=e=>{if(e.key==='Enter'){const f=$('#pkg .bb:not([disabled])');if(f){place(f.dataset.n);closePick()}}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePick();$('#mp').hidden=true;document.body.style.overflow=''}});
+function mapBtn(){const M=MAPS[S.map];$('#mapthumb').innerHTML=M.img?`<img src="${esc(M.img)}" alt="" loading="lazy">`:'<span class="ph"></span>';$('#mapname').textContent=`${MODE[M.m]} · ${MKO[M.n]||M.n}`}
+$('#mapbtn').onclick=()=>{const ord=['gg','bb','ko','hz','he','bo'];$('#mpg').innerHTML=ord.map(md=>{const l=MAPS.map((m,i)=>[m,i]).filter(([m])=>m.m===md);return l.length?`<div class="mpm">${MODE[md]}</div><div class="mpg">${l.map(([m,i])=>`<button class="mpc" data-m="${i}" aria-pressed="${i===S.map}">${m.img?`<img src="${esc(m.img)}" alt="" loading="lazy">`:'<span class="ph"></span>'}${esc(MKO[m.n]||m.n)}</button>`).join('')}</div>`:''}).join('');$('#mp').hidden=false};
+$('#mpx').onclick=()=>{$('#mp').hidden=true};$('#mp').onclick=e=>{if(e.target.id==='mp')$('#mp').hidden=true};
+function sbar(){const on=location.hash.slice(1)==='draft'||!location.hash;const el=$('#sbar');el.hidden=!on||!S.act;document.body.classList.toggle('hasbar',!el.hidden);if(el.hidden)return;
+ el.innerHTML=`<div class="in"><small>지금: ${esc(actLabel())}</small>${REC.slice(0,3).map(x=>`<button data-n="${esc(x.b.en)}">${tok(x.b)}${esc(x.b.ko)}</button>`).join('')}<button class="more">다른 브롤러</button></div>`}
+function mineCard(){const el=$('#mine');if(!(S.own&&hasAcc())){el.innerHTML='';return}
+ const U=used(),a=S.act;if(S.up[S.me]||(a&&a[0]==='up'&&a[1]===S.me)){el.innerHTML='';return}
+ const l=B.filter(b=>!U.has(b.en)&&usable(b.en)).map(b=>({b,...score(b,'u',true)})).sort((x,y)=>y.s-x.s).slice(0,4);
+ el.innerHTML=`<div class="mine"><b>지금 상황에서 내 계정 최선의 픽</b> <small class="mute">(${S.me+1}번째로 고르는 내 차례 기준)</small><div class="row2">${l.map(x=>`<button class="bb" data-n="${esc(x.b.en)}" style="min-height:44px">${tok(x.b)}<span>${esc(x.b.ko)}<br><small class="mute">${esc((x.R[0]||[''])[0])}</small></span></button>`).join('')}</div></div>`}
+// 맵 이미지가 없으면 브라우저에서 한 번 더 찾아보기
+if(MAPS.some(m=>!m.img))fetch('https://api.brawlapi.com/v1/maps').then(r=>r.ok?r.json():null).then(j=>{if(!j)return;const by={};(j.list||[]).forEach(m=>{if(m.imageUrl&&(!by[m.name]||!m.disabled))by[m.name]=m.imageUrl});let ch=0;MAPS.forEach(m=>{if(!m.img&&by[m.n]){m.img=by[m.n];ch++}});if(ch)render()}).catch(()=>{});
 
 
 // tier view
@@ -680,7 +756,7 @@ async function loadAcc(t,loud){
   const j=await r.json();
   if(!r.ok)throw new Error(j.error||r.status);
   const nb={};let n=0;
-  for(const x of j.brawlers||[]){const b=BYU[UP(x.name)];if(!b)continue;nb[b.en]={p:Math.max(0,Math.min(11,+x.power||0)),f:fav(b.en)};n++}
+  for(const x of j.brawlers||[]){const b=BYU[UP(x.name)];if(!b)continue;nb[b.en]={p:Math.max(0,Math.min(11,+x.power||0)),tr:+x.trophies||0,f:fav(b.en)};n++}
   for(const k in ACC.b)if(ACC.b[k].f&&!nb[k])nb[k]={p:0,f:true};
   ACC.b=nb;ACC.tag=t;ACC.name=j.name;ACC.at=Date.now();save();acct();render();
   msg.style.color='var(--good)';msg.textContent=`${j.name} 계정을 불러왔어. 브롤러 ${n}명, 경쟁전에 쓸 수 있는 브롤러 ${B.filter(b=>usable(b.en)).length}명. 밴픽 도우미에 바로 반영돼.`;
@@ -749,7 +825,7 @@ function route(){
  document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  if(v==='tier')tier();if(v==='player')acct();if(v==='draft')render();
 }
-addEventListener('hashchange',route);
+addEventListener('hashchange',()=>{route();sbar()});
 route();
 }).catch(e=>{console.error(e);document.querySelector('main').insertAdjacentHTML('afterbegin','<p class="card" style="margin-top:16px"><b>데이터를 불러오지 못했어.</b> 새로고침해 줘.</p>')});
 </script>
