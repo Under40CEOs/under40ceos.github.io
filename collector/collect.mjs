@@ -17,6 +17,8 @@ const SEEN_HOURS = 96;                                     // 같은 판 중복 
 // 상위 랭커 출발점: 세계 + 주요 서버. 경쟁전 상위권 표본을 넓히려고 여러 나라를 섞음
 const COUNTRIES = (process.env.COUNTRIES || 'global,KR,JP,US,BR,MX,ES,FR,DE,IT,TR,PL,ID,TH,VN,PH,CA,GB').split(',');
 const RANKED_TYPES = new Set(['soloRanked', 'teamRanked']);
+// 경쟁전 판에서는 brawler.trophies 자리에 랭크 번호가 들어옴 (1=브론즈 I … 13=신화 I … 19=마스터 I)
+const HI_TIER = +(process.env.HI_TIER || 13);
 const MODES = { gemGrab: 'gg', brawlBall: 'bb', knockout: 'ko', hotZone: 'hz', heist: 'he', bounty: 'bo' };
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -59,9 +61,10 @@ async function collect() {
   console.log('출발 인원', queue.length);
 
   // 2) 전투 기록 읽기 (경쟁전 판에 같이 있던 사람도 줄에 추가해서 고랭크 표본을 넓힘)
-  const days = {};
-  let done = 0, ranked = 0, dup = 0;
-  const getDay = d => days[d] || (days[d] = { battles: 0, maps: {}, all: {}, vs: {}, wt: {} });
+  const days = {}, hdays = {};
+  let done = 0, ranked = 0, hi = 0, dup = 0;
+  const empty = () => ({ battles: 0, maps: {}, all: {}, vs: {}, wt: {} });
+  const getDay = (set, d) => set[d] || (set[d] = empty());
 
   let inflight = 0;
   async function worker() {
@@ -77,38 +80,45 @@ async function collect() {
         if (b.teams.some(t => t.length !== 3) || !(b.result === 'victory' || b.result === 'defeat')) continue;
         const tags = b.teams.flat().map(p => p.tag.replace('#', ''));
         const key = `${it.battleTime}|${ev.map}|${tags.slice().sort().join(',')}`;
-        b.teams.flat().forEach(p => push(p.tag));
+        const tiers = b.teams.flat().map(p => +p.brawler?.trophies || 0);
+        const tier = Math.min(...tiers);
+        if (tier >= HI_TIER - 1) b.teams.flat().forEach(p => push(p.tag)); // 다이아 III 이상 판 사람만 이어서 따라가서 고랭크 표본을 늘림
         if (seen[key]) { dup++; continue; }
         seen[key] = btime(it.battleTime).getTime();
         const me = b.teams.findIndex(t => t.some(p => p.tag.replace('#', '') === tag));
         if (me < 0) continue;
         const winner = b.result === 'victory' ? me : 1 - me;
         const names = b.teams.map(t => t.map(p => p.brawler.name));
-        const D = getDay(day(btime(it.battleTime)));
-        D.battles++; ranked++;
+        const dk = day(btime(it.battleTime));
+        const sets = [getDay(days, dk)];
+        if (tier >= HI_TIER) { sets.push(getDay(hdays, dk)); hi++; }
+        ranked++;
         const mk = `${MODES[b.mode || ev.mode]}|${ev.map}`;
-        const M = D.maps[mk] || (D.maps[mk] = { n: 0, b: {} });
-        M.n++;
-        for (let t = 0; t < 2; t++) {
-          const win = t === winner, mine = names[t], opp = names[1 - t];
-          for (const a of mine) {
-            if (opp.includes(a)) continue; // 같은 브롤러끼리 붙은 판은 승률을 왜곡하니 제외
-            bump(M.b, a, win); bump(D.all, a, win);
-            for (const o of opp) if (o !== a) bump(D.vs, a + '|' + o, win);
-            for (const m of mine) if (m !== a && a < m) bump(D.wt, a + '|' + m, win);
+        for (const D of sets) {
+          D.battles++;
+          const M = D.maps[mk] || (D.maps[mk] = { n: 0, b: {} });
+          M.n++;
+          for (let t = 0; t < 2; t++) {
+            const win = t === winner, mine = names[t], opp = names[1 - t];
+            for (const a of mine) {
+              if (opp.includes(a)) continue; // 같은 브롤러끼리 붙은 판은 승률을 왜곡하니 제외
+              bump(M.b, a, win); bump(D.all, a, win);
+              for (const o of opp) if (o !== a) bump(D.vs, a + '|' + o, win);
+              for (const m of mine) if (m !== a && a < m) bump(D.wt, a + '|' + m, win);
+            }
           }
         }
       }
       inflight--;
-      if (done % 250 === 0) console.log(`${done}명 확인, 경쟁전 ${ranked}판, 중복 ${dup}판`);
+      if (done % 250 === 0) console.log(`${done}명 확인, 경쟁전 ${ranked}판(신화 이상 ${hi}판), 중복 ${dup}판`);
     }
   }
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 
   // 3) 날짜별 파일에 더하기
-  for (const [d, add] of Object.entries(days)) {
-    const f = path.join(STORE, 'days', d + '.json');
-    const cur = await readJSON(f, { battles: 0, maps: {}, all: {}, vs: {}, wt: {} });
+  for (const [sub, set] of [['days', days], ['days-hi', hdays]]) for (const [d, add] of Object.entries(set)) {
+    const f = path.join(STORE, sub, d + '.json');
+    const cur = await readJSON(f, empty());
     cur.battles += add.battles;
     for (const [mk, m] of Object.entries(add.maps)) {
       const c = cur.maps[mk] || (cur.maps[mk] = { n: 0, b: {} });
@@ -120,13 +130,13 @@ async function collect() {
   }
   await writeJSON(path.join(STORE, 'seen.json'), seen);
   const runs = await readJSON(path.join(STORE, 'runs.json'), []);
-  runs.push({ at: new Date().toISOString(), players: done, ranked, dup });
+  runs.push({ at: new Date().toISOString(), players: done, ranked, hi, dup });
   await writeJSON(path.join(STORE, 'runs.json'), runs.slice(-60));
-  console.log(`완료: ${done}명, 새 경쟁전 ${ranked}판, 중복 제거 ${dup}판`);
+  console.log(`완료: ${done}명, 새 경쟁전 ${ranked}판(신화 이상 ${hi}판), 중복 제거 ${dup}판`);
 }
 
-async function build() {
-  const dir = path.join(STORE, 'days');
+async function aggDir(sub) {
+  const dir = path.join(STORE, sub);
   const files = existsSync(dir) ? (await readdir(dir)).filter(f => f.endsWith('.json')).sort() : [];
   const cutoff = day(new Date(Date.now() - WINDOW_DAYS * 864e5));
   const recentCut = day(new Date(Date.now() - 4 * 864e5));
@@ -142,6 +152,15 @@ async function build() {
     }
     for (const k of ['all', 'vs', 'wt']) for (const [n, [g, w]] of Object.entries(d[k])) { const v = agg[k][n] || (agg[k][n] = [0, 0]); v[0] += g; v[1] += w; }
   }
+  return { agg, recent, use };
+}
+
+async function build() {
+  // 신화 이상 판이 충분히 모이면 그것만 쓰고, 모자라면 전체 경쟁전 판으로 임시 대체
+  const HI_MIN = +(process.env.HI_MIN || 1500);
+  const hiSet = await aggDir('days-hi'), allSet = await aggDir('days');
+  const basis = hiSet.agg.battles >= HI_MIN ? 'mythic' : 'all';
+  const { agg, recent, use } = basis === 'mythic' ? hiSet : allSet;
   // 실제 맵 이미지: Brawlify가 공개한 맵 데이터(키 필요 없음)에서 이름으로 찾아 붙임
   const img = {};
   try {
@@ -161,6 +180,7 @@ async function build() {
     windowDays: WINDOW_DAYS,
     from: use[0]?.slice(0, 10) || null, to: use.at(-1)?.slice(0, 10) || null,
     battles: agg.battles,
+    basis, hiBattles: hiSet.agg.battles, hiMin: HI_MIN, allBattles: allSet.agg.battles,
     playersLastRun: runs.at(-1)?.players || 0,
     maps: Object.entries(agg.maps).map(([mk, m]) => { const [mode, map] = mk.split('|'); return { map, mode, img: img[mode + '|' + map] || img[map] || null, battles: m.n, recent: recent[mk] || 0, b: Object.entries(m.b).map(([n, [g, w]]) => [n, g, w]) }; }),
     all: Object.entries(agg.all).map(([n, [g, w]]) => [n, g, w]),
@@ -169,7 +189,7 @@ async function build() {
     wt: Object.entries(agg.wt).filter(([, [g]]) => g >= 15).map(([k, [g, w]]) => [...k.split('|'), g, w]),
   };
   await writeJSON(OUT, meta);
-  console.log(`meta.json: ${meta.battles}판 (${meta.from} ~ ${meta.to}), 맵 ${meta.maps.length}개`);
+  console.log(`meta.json [${basis}] 신화 이상 ${hiSet.agg.battles}판 / 전체 ${allSet.agg.battles}판, 사용 ${meta.battles}판 (${meta.from} ~ ${meta.to}), 맵 ${meta.maps.length}개`);
 }
 
 const cmd = process.argv[2] || 'build';
