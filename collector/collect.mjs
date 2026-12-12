@@ -153,6 +153,7 @@ async function build() {
       for (const code in MN) if (gm === MN[code]) img[code + '|' + m.name] = m.imageUrl; // 모드까지 맞는 것 우선
       if (!img[m.name] || !m.disabled) img[m.name] = img[m.name] && m.disabled ? img[m.name] : m.imageUrl;
     }
+    console.log('맵 이미지 목록:', r.status, Object.keys(img).length + '개');
   } catch (e) { console.log('맵 이미지 목록을 못 받았어:', e.message); }
   const runs = await readJSON(path.join(STORE, 'runs.json'), []);
   const meta = {
