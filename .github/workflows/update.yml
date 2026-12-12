@@ -1,0 +1,77 @@
+# 6시간마다 상위 랭커 경쟁전 전투를 모아서 통계를 갱신하고 사이트를 다시 올려.
+# 사이트 파일을 고쳐서 main에 올려도 바로 다시 배포돼.
+name: 통계 수집 및 배포
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # 누적 통계는 main이 아니라 data 브랜치에 한 커밋으로만 보관해서 저장소가 커지지 않게 해
+      - name: 누적 통계 불러오기
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
+            git clone -q --depth 1 --branch data "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" store
+            rm -rf store/.git
+          else
+            mkdir -p store
+          fi
+
+      - name: 경쟁전 전투 수집
+        if: github.event_name != 'push'
+        env:
+          BS_API_KEY: ${{ secrets.BS_API_KEY }}
+        run: node collector/collect.mjs collect
+
+      - name: 통계 파일 만들기
+        run: node collector/collect.mjs build
+
+      - name: 누적 통계 저장
+        if: github.event_name != 'push'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd store
+          git init -q
+          git checkout -q -b data
+          git add -A
+          git -c user.name="bpl-bot" -c user.email="bpl-bot@users.noreply.github.com" commit -qm "통계 $(date -u +%F-%H%M)"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
