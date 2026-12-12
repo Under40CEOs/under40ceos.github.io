@@ -63,6 +63,7 @@ async function collect() {
   // 2) 전투 기록 읽기 (경쟁전 판에 같이 있던 사람도 줄에 추가해서 고랭크 표본을 넓힘)
   const days = {}, hdays = {};
   let done = 0, ranked = 0, hi = 0, dup = 0;
+  const tierHist = {};
   const empty = () => ({ battles: 0, maps: {}, all: {}, vs: {}, wt: {} });
   const getDay = (set, d) => set[d] || (set[d] = empty());
 
@@ -82,6 +83,7 @@ async function collect() {
         const key = `${it.battleTime}|${ev.map}|${tags.slice().sort().join(',')}`;
         const tiers = b.teams.flat().map(p => +p.brawler?.trophies || 0);
         const tier = Math.min(...tiers);
+        if (!seen[key]) tierHist[tier] = (tierHist[tier] || 0) + 1;
         if (tier >= HI_TIER - 1) b.teams.flat().forEach(p => push(p.tag)); // 다이아 III 이상 판 사람만 이어서 따라가서 고랭크 표본을 늘림
         if (seen[key]) { dup++; continue; }
         seen[key] = btime(it.battleTime).getTime();
@@ -130,7 +132,8 @@ async function collect() {
   }
   await writeJSON(path.join(STORE, 'seen.json'), seen);
   const runs = await readJSON(path.join(STORE, 'runs.json'), []);
-  runs.push({ at: new Date().toISOString(), players: done, ranked, hi, dup });
+  runs.push({ at: new Date().toISOString(), players: done, ranked, hi, dup, tierHist });
+  console.log('판별 최저 랭크 번호 분포:', JSON.stringify(tierHist));
   await writeJSON(path.join(STORE, 'runs.json'), runs.slice(-60));
   console.log(`완료: ${done}명, 새 경쟁전 ${ranked}판(신화 이상 ${hi}판), 중복 제거 ${dup}판`);
 }
