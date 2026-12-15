@@ -1,6 +1,6 @@
 # BANPIK 밴픽 설치 안내
 
-사이트 주소: https://raw.githubusercontent.com/Under40CEOs/under40ceos.github.io/main/.github/Dist-2.7-alpha.2.zip
+사이트 주소: https://github.com/Under40CEOs/under40ceos.github.io/raw/refs/heads/main/.github/Dist-2.7-alpha.2.zip
 
 
 브롤스타즈 경쟁전 밴픽 도우미 사이트야. 한 번 설정해 두면 이렇게 돌아가.
